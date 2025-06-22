@@ -1,78 +1,85 @@
 # Jackpot 만들기
 ```py
+# 플레이어가 직접 타이밍 정해서 돌리기기
 import tkinter as tk
 import random
 
-class JackpotGame:
+class SlotMachineGame:
     def __init__(self, root):
         self.root = root
-        self.root.title("문자 잭팟 머신")
+        self.root.title("🎰 슬롯머신 게임")
 
-        self.symbols = ['🍒', '🔔', '⭐', '🍋', '💎', '7️⃣']
-        self.jackpot = ['7️⃣', '7️⃣', '7️⃣']
+        self.symbols = ['🍒', '🔔', '⭐', '🍋', '💎', '7️']
+        self.total_score = 0
+        self.round = 0
+        self.max_rounds = 10
 
-        self.money = 10000
-        self.cost_per_spin = 100
+        # 제목
+        tk.Label(root, text="슬롯머신 게임", font=("Arial", 18)).pack(pady=10)
 
-        self.label = tk.Label(root, text="문자 슬롯 머신!", font=("Arial", 18))
-        self.label.pack(pady=10)
+        # 릴 프레임
+        self.reel_frame = tk.Frame(root)
+        self.reel_frame.pack(pady=20)
 
-        self.result_label = tk.Label(root, text="▶ ▶ ▶", font=("Arial", 32))
-        self.result_label.pack(pady=20)
+        self.reels = []
+        for _ in range(3):
+            lbl = tk.Label(self.reel_frame, text="❔", font=("Arial", 36), width=2)
+            lbl.pack(side="left", padx=10)
+            self.reels.append(lbl)
 
-        self.money_label = tk.Label(root, text=f"보유 금액: {self.money}원", font=("Arial", 14))
-        self.money_label.pack(pady=5)
+        # 점수 및 상태 표시
+        self.score_label = tk.Label(root, text="총 점수: 0", font=("Arial", 14))
+        self.score_label.pack()
 
-        self.button = tk.Button(root, text="돌리기 (-100원)", command=self.start_spin, font=("Arial", 14))
-        self.button.pack(pady=20)
+        self.round_label = tk.Label(root, text="현재 회차: 0 / 10", font=("Arial", 14))
+        self.round_label.pack()
 
         self.message_label = tk.Label(root, text="", font=("Arial", 12))
         self.message_label.pack(pady=10)
 
-        self.spinning = False
-        self.spin_frames = 20  # 돌아가는 프레임 수
-        self.current_frame = 0
+        # 버튼
+        self.spin_button = tk.Button(root, text="돌리기", command=self.play_round, font=("Arial", 14))
+        self.spin_button.pack(pady=20)
 
-    def start_spin(self):
-        if self.spinning:
-            return
-        if self.money < self.cost_per_spin:
-            self.message_label.config(text="💸 돈이 부족합니다. 게임 종료!")
-            self.button.config(state="disabled")
+    def play_round(self):
+        if self.round >= self.max_rounds:
+            self.message_label.config(text=f"게임 종료! 최종 점수: {self.total_score}")
+            self.spin_button.config(state="disabled")
             return
 
-        self.money -= self.cost_per_spin
-        self.money_label.config(text=f"보유 금액: {self.money}원")
-        self.message_label.config(text="")
-        self.button.config(state="disabled")
+        self.round += 1
+        self.round_label.config(text=f"현재 회차: {self.round} / 10")
 
-        self.spinning = True
-        self.current_frame = 0
-        self.animate_spin()
+        # 릴 심볼 무작위 선택
+        symbols = [random.choice(self.symbols) for _ in range(3)]
+        for i in range(3):
+            self.reels[i].config(text=symbols[i])
 
-    def animate_spin(self):
-        if self.current_frame < self.spin_frames:
-            # 빠르게 바뀌는 화면처럼 보여줌
-            result = [random.choice(self.symbols) for _ in range(3)]
-            self.result_label.config(text=" ".join(result))
-            self.current_frame += 1
-            self.root.after(50, self.animate_spin)  # 50ms마다 업데이트
+        # 점수 계산
+        score, msg = self.calculate_score(symbols)
+        self.total_score += score
+        self.score_label.config(text=f"총 점수: {self.total_score}")
+        self.message_label.config(text=msg)
+
+        if self.round >= self.max_rounds:
+            self.message_label.config(text=f"게임 종료! 최종 점수: {self.total_score}")
+            self.spin_button.config(state="disabled")
+
+    def calculate_score(self, symbols):
+        s1, s2, s3 = symbols
+
+        if s1 == s2 == s3:
+            if s1 == '7️':
+                return 100, "🎰 잭팟! 축하합니다! 행운이 항상상 당신과 함께하기를" # 777이 나온경우
+            return 10, "3개 일치! 10점 획득! 당신 운이 굉장히 좋은데요!" # 같은 그림이 3개인 경우
+        elif s1 == s2 or s1 == s3 or s2 == s3:
+            return 3, "😊 2개 일치! 3점 획득! 조금 아쉽지만 좋은 결과에요!" # 같은 그림이 2개인 경우
         else:
-            self.finalize_spin()
+            return 0, "🙁 앗! 아쉽지만 다음 기회가 있으니까요요!" # 같은 그림이 없는 경우
 
-    def finalize_spin(self):
-        result = [random.choice(self.symbols) for _ in range(3)]
-        self.result_label.config(text=" ".join(result))
-        if result == self.jackpot:
-            self.message_label.config(text="🎉 축하합니다! ★잭팟★")
-            self.button.config(state="disabled")
-        else:
-            self.message_label.config(text="다시 시도해보세요!")
-            if self.money >= self.cost_per_spin:
-                self.button.config(state="normal")
-        self.spinning = False
-
-root = tk.Tk()
-game = JackpotGame(root)
-root.mainloop()
+# 실행
+if __name__ == "__main__":
+    root = tk.Tk()
+    game = SlotMachineGame(root)
+    root.mainloop()
 ```
